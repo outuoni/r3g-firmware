@@ -31,6 +31,19 @@ if [ ! -e package/feeds/luci/luci-app-turboacc ] && [ ! -e package/turboacc ]; t
   git clone --depth=1 https://github.com/chenmozhijin/turboacc.git package/turboacc
 fi
 
+# ---- 升级 Go 工具链 ----
+# ImmortalWrt 24.10 自带 Go 1.23.12，但 passwall_packages 最新版的
+# v2ray-plugin 要求 Go >= 1.26.11、xray-core 也已要求更高版本，
+# 2026-12-23 首次编译即因此失败（go.mod requires go >= 1.26.11）。
+# 用 kenzok8/golang 的 1.27 分支替换 feeds 里的 golang 包，
+# package/feeds/packages/golang 是指向 feeds/packages/lang/golang 的软链，
+# 换掉目录内容即可，不用重新 feeds install。
+if [ -d feeds/packages/lang/golang ]; then
+  echo "替换 golang 为 kenzok8/golang 1.27 分支（24.10 自带 1.23 太旧）"
+  rm -rf feeds/packages/lang/golang
+  git clone --depth=1 -b 1.27 https://github.com/kenzok8/golang.git feeds/packages/lang/golang
+fi
+
 # ---- 插件存在性检查，缺了就提前失败，别编两小时才发现 ----
 for pkg in luci-app-ssr-plus luci-app-passwall; do
   if ! find package/feeds -maxdepth 3 -name "$pkg" | grep -q .; then
